@@ -12,29 +12,41 @@
 
 ## 测试脚本
 
-[run-rccl-perf-suite.sh](run-rccl-perf-suite.sh)用于批量运行 `rccl-tests` 构建产物中的 `*_perf` 性能程序，支持单机和双机 MPI 两种模式。
+[run-rccl-perf-suite.sh](run-rccl-perf-suite.sh) 用于批量运行 `rccl-tests` 构建产物中的 `*_perf` 性能程序，支持单机、双机 MPI 两种测试模式，并与 `../rccl-private/tools/rccl-log-report` 报告生成器配套使用。
 
 ```bash
-./run-rccl-perf-suite.sh              # 默认单机测试（single_test）
-./run-rccl-perf-suite.sh double_test  # 双机测试（mpirun）
+./run-rccl-perf-suite.sh                      # 默认单机测试（single_test）
+./run-rccl-perf-suite.sh double_test          # 双机测试（mpirun）
+./run-rccl-perf-suite.sh report single_test   # 基于已有日志目录直接生成离线 HTML 报告
+./run-rccl-perf-suite.sh report /path/to/logs/double_test ./report.html
 ```
 
-脚本头部可调参数（前三个支持同名环境变量覆盖）：
+脚本头部可调参数（均支持同名环境变量覆盖）：
 
 | 变量 | 说明 |
 | --- | --- |
-| `BUILD_DIR` | `rccl-tests` 构建目录，默认 `/workspace/rccl-tests-master/build` |
+| `BUILD_DIR` | `rccl-tests` 构建目录，默认依次探测 `/root/rccl-tests-master/build`、`/workspace/rccl-tests-master/build` 与 `rccl-tests/build` |
 | `LOG_DIR` | 日志输出目录，默认 `logs/`（分 `single_test/`、`double_test/`） |
 | `CSV_FILE` | 统计汇总 CSV，默认 `rccl_perf_summary.csv` |
-| `CARD_NUMS` | 参与测试的卡数列表，默认 `(8)` |
+| `CARD_NUMS` | 每机参与测试的卡数列表，默认 `(8)`，环境变量可用空格分隔如 `"2 4 8"` |
+| `OPERATIONS` | 可选，指定要运行的 `*_perf` 程序列表；默认扫描 `BUILD_DIR` 下全部可执行 `*perf*` |
+| `MIN_SIZE` / `MAX_SIZE` | 扫包起止大小，单机与双机默认均为 `1M` 到 `1G`（也可单独设 `SINGLE_*` / `DOUBLE_*`；单点测 `1G` 可设 `MIN_SIZE=1G MAX_SIZE=1G`） |
+| `MPI_HOME` / `NODES` / `SSH_PORT` | MPI 路径（默认 `/opt/mpi`）、节点列表（默认 `bw1000-1 bw1000-2`，支持 ≥3 节点）、容器 SSH 端口（默认 `2222`） |
+| `NCCL_SOCKET_IFNAME` / `NCCL_IB_HCA` | 控制面网口（默认 `ens14f0`）与 IB 网卡列表（默认 `mlx5_2,mlx5_3,mlx5_4,mlx5_5`），兼容 `NCCL_IFNAME`、`SOCKET_IFNAME`、`IB_HCA` |
+| `NCCL_NET_GDR_LEVEL` / `NCCL_NET_GDR_READ` / `NCCL_IB_GID_INDEX` | GDR 级别（默认 `SYS`）、GDR 读开关（默认 `1`）；`NCCL_IB_GID_INDEX` 默认留空以适配原生 IB，测 RoCEv2 时按 `show_gids` 指定 |
+| `HIP_VISIBLE_DEVICES` | 可见卡列表，未显式设置时按每机卡数自动生成 `0,1,...,N-1` |
+| `NCCL_DEBUG` / `NCCL_DEBUG_SUBSYS` | RCCL 调试日志级别与子系统，单机与双机默认均为 `INFO` 与 `INIT,GRAPH,NET,ENV`，供报告解析拓扑、Ring/Tree 与建连 |
+| `AUTO_REPORT` / `REPORT_TOOL` / `REPORT_OUTPUT` | 测试结束后若检测到 Node.js 18+ 与 `rccl-log-report`，默认自动输出 `<日志目录>/rccl-report.html`；设 `AUTO_REPORT=0` 可关闭 |
+| `HCU_EXPORTER_URL` / `HSL_SAMPLE_INTERVAL` | 可选，配置 HCU-Exporter metrics 地址后同步采集 `hcu_xhcl_bw` 的 `idle`/`load`/`cooldown` `.prom` 快照至 `<日志目录>/metrics/` |
 
 每轮测试结束会把结果追加写入 CSV，列为 `算子类型,测试模式,卡数,数据包大小,In-Place_BusBW(GB/s),DTK版本`：
 
-- `In-Place_BusBW` 取自 rccl-tests 输出表格中**最后一个数据包**（即 `-e` 指定上限）的 in-place busbw 列。该表格每行 13 列（`size/count/type/redop/root` + out-of-place 与 in-place 各 4 列），脚本取第 12 列。DTK 版本读取 `/opt/dtk/.dtk_version`。
+- 每份日志首行会覆盖写入 `# rccl-perf-suite: ...` 元信息（模式、卡数、最大包长、DTK 版本与时间戳），随后以 `tee -a` 写入本轮实测输出，既避免混入上次旧日志，也方便 `rccl-log-report` 识别套件信息。
+- `In-Place_BusBW` 仅从有效的 `rccl-tests` 表格行提取**最后一个数据包**的 in-place busbw（兼容 8/9/12/13 列及带 MPI tag 前缀的输出），避免被 `NCCL INFO` 日志干扰。DTK 版本读取 `/opt/dtk/.dtk_version`。
 - 通用脚本的单机模式跳过 `hypercube_perf`，双机模式包含它。BW1100 单机复现套件通过 `-t 8 -g 1` 运行该用例。
-- `tee` 采用覆盖写（而非追加），避免上一次的旧日志被再次解析进 CSV。
+- 若测试机未安装 Node.js 或未携带报告工具，可将 `logs/single_test/` 或 `logs/double_test/` 整目录拷贝回本机，直接拖入 `rccl-report-generator.html` 或用 `./run-rccl-perf-suite.sh report <目录>` 生成离线 HTML 报告。
 
-双机模式下使用 `mpirun` 拉起两台机器各 `CARD_NUMS` 个进程，并带上 IB 相关环境变量（`NCCL_IB_HCA`、`NCCL_IB_GID_INDEX`、`NCCL_NET_GDR_READ` 等），节点名、网卡名与 SSH 端口需按实际环境修改脚本中的 `mpirun` 参数。
+双机/多机模式下默认使用 `--prefix /opt/mpi`、`--allow-run-as-root`、`HIP_VISIBLE_DEVICES`、`NCCL_NET_GDR_LEVEL=SYS` 与 `NCCL_NET_GDR_READ=1`，并自动按 OpenMPI 版本选择 `--prtemca plm_ssh_args "-p $SSH_PORT"`（OpenMPI 5）或 `--mca plm_rsh_args "-p $SSH_PORT"`（OpenMPI 4）。原生 IB 默认不强制传 `NCCL_IB_GID_INDEX`，测 RoCEv2 时按需通过环境变量传入。
 
 ## License
 

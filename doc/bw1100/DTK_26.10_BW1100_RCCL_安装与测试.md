@@ -117,10 +117,10 @@ git clone --branch develop_deprecated https://github.com/ROCm/rccl-tests.git
 git -C rccl-tests checkout --detach 40b1b17901370a7880d4a56854b5361c89f8d324
 ```
 
-如果测试机访问不了 GitHub，在工作区根目录用已有子模块导出源码，将压缩包传到测试机的 `/data4/dtk-26.10-setup/`。
+如果测试机访问不了 GitHub，可下载源码包或从已有子模块导出，再将压缩包传到测试机的 `/data4/dtk-26.10-setup/`。 [rccl-tests-40b1b179.tar.gz](../references/hygon/rccl-tests-40b1b179.tar.gz)
 
 ```bash
-# 工作区机器
+# 从已有子模块导出时，在工作区根目录执行
 git -C rccl-tests archive --format=tar.gz --prefix=rccl-tests/ \
     -o /tmp/rccl-tests-40b1b179.tar.gz 40b1b17901370a7880d4a56854b5361c89f8d324
 

@@ -102,7 +102,7 @@ usage() {
 常用环境变量:
   BUILD_DIR          rccl-tests 构建目录（自动探测 /root/rccl-tests-master/build 等）
   LOG_DIR            日志输出根目录（默认 logs）
-  CSV_FILE           汇总 CSV 路径（默认 rccl_perf_summary.csv）
+  CSV_FILE           汇总 CSV 路径（默认 rccl_perf_summary.csv，单机汇总 8 卡）
   CARD_NUMS          每机卡数，单机默认 "1 2 4 8"，MPI 默认每机 8
   OPERATIONS         指定测试程序列表，如 "all_reduce_perf all_gather_perf"
   MIN_SIZE/MAX_SIZE  扫包起止大小（单机/双机默认均为 2 B 到 1 GiB；单点 1G 可设 MIN_SIZE=1G MAX_SIZE=1G）
@@ -480,7 +480,9 @@ single_test() {
             fi
             printf '# exit_code=%d\n' "$rc" >> "$log_file"
             generated_logs+=("$log_file")
-            record_result "$oper" "单机" "$card" "$max_size" "$log_file"
+            if (( card == 8 )); then
+                record_result "$oper" "单机" "$card" "$max_size" "$log_file"
+            fi
         done
     done
 

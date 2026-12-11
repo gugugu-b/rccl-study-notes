@@ -30,7 +30,7 @@ options=(--output-dir "$work_dir/runs" --rccl-lib "$rccl_lib")
 
 冒烟通过后，按实际分配的卡做正式测试。完整单机测试遍历 1、2、4、8 卡中可用的档位，运行构建目录下的全部可执行 `*_perf` 算子并跳过 `hypercube_perf`。正式测试默认扫到 1 GiB。冒烟失败或出现设备级异常时，先保留现场并定位原因。
 
-完整单机测试用技能随附的 [run-rccl-perf-suite.sh](scripts/run-rccl-perf-suite.sh) 的 `single_test`。按实测卡数设置 `CARD_NUMS`，让脚本从构建目录发现算子。批量输出位置与 MPI 参数见[扫包与结果](references/results.md)。
+完整单机测试用技能随附的 [run-rccl-perf-suite.sh](scripts/run-rccl-perf-suite.sh) 的 `single_test`。按实测卡数设置 `CARD_NUMS`，让脚本从构建目录发现算子。汇总 CSV 只写 8 卡数据，各卡数的测试结果见对应日志。批量输出位置与 MPI 参数见[扫包与结果](references/results.md)。
 
 ## 验收
 

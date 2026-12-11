@@ -22,12 +22,12 @@
 将 `<目标机器>` 和 `<工作目录>` 换成实际值后，把下面一句发给能访问目标机的 Agent。目标机器可以填 `本机` 或 SSH 主机。
 
 ```text
-请按 https://github.com/gugugu-b/rccl-study-notes/blob/main/skills/rccl-test/SKILL.md 在 <目标机器> 的 <工作目录> 完成单机 RCCL 测试，优先使用正式 vLLM 或 SGLang 镜像，单卡和双卡冒烟通过后在已分配的卡范围内遍历 1/2/4/8 卡，以 -b 2 -e 1G -f 2 运行全部已构建的测试算子并跳过 hypercube_perf，最后返回各组合的校验结论、带宽 CSV 和原始日志路径。
+请按 https://github.com/gugugu-b/rccl-study-notes/blob/main/skills/rccl-test/SKILL.md 在 <目标机器> 的 <工作目录> 完成单机 RCCL 测试，优先使用正式 vLLM 或 SGLang 镜像，单卡和双卡冒烟通过后在已分配的卡范围内遍历 1/2/4/8 卡，以 -b 2 -e 1G -f 2 运行全部已构建的测试算子并跳过 hypercube_perf，最后返回各组合的校验结论和原始日志路径，以及 8 卡带宽汇总 CSV。
 ```
 
 1. 在宿主用 `hy-smi` 核对可用卡和拓扑，在镜像内用 `rocminfo` 确认实测 gfx，并记录 DTK 与实际加载的 RCCL。
 2. 复用同环境的 `*_perf` 程序，缺少时按实测 gfx 编译。先做 64 B 至 4 MiB 的单卡 AllReduce，再做 64 B 至 16 MiB 的双卡 AllReduce。
-3. 冒烟通过后用技能内的批量脚本运行 `single_test`。按可用卡数调整 `CARD_NUMS`，由脚本发现测试算子。逐个核对日志中的退出码、`Out of bounds values` 和各档 `#wrong`，交付 `rccl_perf_summary.csv` 和 `logs/single_test/`。
+3. 冒烟通过后用技能内的批量脚本运行 `single_test`。按可用卡数调整 `CARD_NUMS`，由脚本发现测试算子。逐个核对日志中的退出码、`Out of bounds values` 和各档 `#wrong`，交付各卡数的原始日志和只汇总 8 卡的 `rccl_perf_summary.csv`。
 
 ## 测试脚本
 
@@ -58,7 +58,7 @@
 | `AUTO_REPORT` / `REPORT_TOOL` / `REPORT_OUTPUT` | 测试结束后若检测到 Node.js 18+ 与 `rccl-log-report`，默认自动输出 `<日志目录>/rccl-report.html`；设 `AUTO_REPORT=0` 可关闭 |
 | `HCU_EXPORTER_URL` / `HSL_SAMPLE_INTERVAL` | 可选，配置 HCU-Exporter metrics 地址后同步采集 `hcu_xhcl_bw` 的 `idle`/`load`/`cooldown` `.prom` 快照至 `<日志目录>/metrics/` |
 
-每轮测试结束会把结果追加写入 CSV，列为 `算子类型,测试模式,卡数,数据包大小,In-Place_BusBW(GB/s),DTK版本`：
+单机模式每轮只把 8 卡用例追加到汇总 CSV。MPI 模式按各用例的总 rank 数记录。CSV 列依次为 `算子类型,测试模式,卡数,数据包大小,In-Place_BusBW(GB/s),DTK版本`。
 
 - 每份日志首行会覆盖写入 `# rccl-perf-suite: ...` 元信息（模式、卡数、最大包长、DTK 版本与时间戳），随后以 `tee -a` 写入本轮实测输出，既避免混入上次旧日志，也方便 `rccl-log-report` 识别套件信息。
 - `In-Place_BusBW` 仅从有效的 `rccl-tests` 表格行提取**最后一个数据包**的 in-place busbw（兼容 8/9/12/13 列及带 MPI tag 前缀的输出），避免被 `NCCL INFO` 日志干扰。DTK 版本读取 `/opt/dtk/.dtk_version`。

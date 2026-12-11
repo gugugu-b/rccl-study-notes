@@ -27,6 +27,6 @@ BUILD_DIR="$build_dir" LOG_DIR="$run_dir/logs" CSV_FILE="$run_dir/rccl_perf_summ
   bash "$skill_dir/scripts/run-rccl-perf-suite.sh" single_test
 ```
 
-套件的带宽 CSV 汇总各用例最后一档。逐个用例核对日志中的退出码和正确性输出，单独列出运行时不支持的组合。需要生成 HTML 时，可通过 `REPORT_TOOL` 指定已有的报告生成器。 [套件参数](https://github.com/gugugu-b/rccl-study-notes#测试脚本)
+单机带宽 CSV 只追加 8 卡用例最后一档的数据。逐个用例核对原始日志中的退出码和正确性输出，单独列出运行时不支持的组合。需要生成 HTML 时，可通过 `REPORT_TOOL` 指定已有的报告生成器。 [套件参数](https://github.com/gugugu-b/rccl-study-notes#测试脚本)
 
 双机或多机使用 MPI 版构建，先验证各节点的 DTK、RCCL、MPI、binary 路径、rank 放置与互通，再执行 `double_test`。设置实际的 `NODES`、控制面网口、IB/RoCE HCA 等参数，按网型核对 GID。先每机一张卡小包测试，根据日志确认实际传输路径，再扩大规模。

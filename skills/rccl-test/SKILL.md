@@ -1,0 +1,39 @@
+---
+name: rccl-test
+description: 在海光 DCU 上用 rccl-tests 验证单机 RCCL 集合通信，优先在正式 vLLM 或 SGLang 镜像中测试。适用于 K100_AI 等设备的源码编译、单卡和双卡冒烟、多卡扫包、正确性与带宽验收，以及已有测试日志的分析。
+---
+
+# 海光 DCU RCCL 测试
+
+用中文交付可复跑的测试命令、正确性结论和带宽数据。用户只提供已有日志时，直接核对测试配置、进程退出状态和结果。
+
+## 确认环境
+
+1. 默认按[正式镜像测试](references/containers.md)选用有明确版本的 vLLM 或 SGLang 镜像，在独立容器内使用镜像自带的 DTK 和 RCCL。用户指定其他执行环境时按其要求执行。
+2. 在实际执行环境用 `rocminfo` 核对 GPU 型号、gfx 架构、CU 和 BDF，在宿主用 `hy-smi` 核对卡数、状态、进程和拓扑。由 BDF 对齐 SMI 序号、HIP 可见设备和测试 rank，确认本轮可用卡与 NUMA 分布。
+3. 优先复用同一 DTK/RCCL 环境下的 `*_perf` 构建产物。核对 `ldd -r` 的实际 RCCL 路径和符号解析。有兼容性问题或需要编译时，按[环境与编译](references/build.md)选源码版本，并用本机实测的 gfx 目标构建。
+4. 在用户指定的工作目录下为本轮保留环境记录和原始日志。把源码、构建产物和现场日志留在工作目录。技能目录可独立放入仓库。
+
+## 执行单机测试
+
+使用 [run_single_node.py](scripts/run_single_node.py)。执行环境需要 Linux 上的 Python 3.8+、GNU `timeout` 和 `ldd`。每次指定一个可信的 `*_perf` 程序和一组已确认可用的 HIP 序号。默认用 `-b 2 -e 1G -f 2` 从 2 B 到 1 GiB 按 2 倍扫包，用 `-c 1` 启用正确性校验。每次执行创建独立目录。
+
+先跑一张卡的 AllReduce，验证 DTK、RCCL 与 GPU 代码。成功后用同 NUMA 的两张卡验证多 rank 初始化与卡间通信。下面的序号需要按实际拓扑替换。先将 `skill_dir`、`build_dir`、`work_dir`、`rccl_lib` 指向本轮位置。
+
+```bash
+runner=(python3 "$skill_dir/scripts/run_single_node.py")
+options=(--output-dir "$work_dir/runs" --rccl-lib "$rccl_lib")
+
+"${runner[@]}" "$build_dir/all_reduce_perf" "${options[@]}" --devices 0 --min-size 64 --max-size 4M &&
+"${runner[@]}" "$build_dir/all_reduce_perf" "${options[@]}" --devices 0,1 --min-size 64 --max-size 16M
+```
+
+冒烟通过后，按任务需要增加跨 NUMA 卡对、卡数和算子。正式测试默认扫到 1 GiB，使用 `--min-size` 和 `--max-size` 可按测试目的和可用显存调整范围。阻塞、校验错误或运行时异常时，保留首个失败用例和当轮日志，暂停扩大测试。
+
+批量或 MPI 测试使用技能随附的 [run-rccl-perf-suite.sh](scripts/run-rccl-perf-suite.sh)，参数见[扫包与结果](references/results.md)。
+
+## 验收
+
+- 查看每次执行的 `status.json`、`benchmark.log`、`ldd.txt`、`results.csv`。进程退出码为 0、有效表格行存在、尾行是 `Out of bounds values : 0 OK`，且已校验的 `#wrong` 均为 0，才报告正确性通过。部分算子的 in-place 校验会输出 `N/A`，单独标出覆盖范围。
+- 根据日志设备行确认实际 rank 和 BDF。根据 CSV 的实际 `size_bytes` 报告对应包长的 `time`、`algbw` 和 `busbw`，分开写 out-of-place 和 in-place。带宽回归使用相同设备对、版本、参数和包长的基线。
+- 交付镜像标签与 digest（或本地镜像 ID）、型号与 gfx、卡数与拓扑、DTK/RCCL、源码版本、测试配置、结论和日志路径。发布到公共仓库时，仅提交通用技能文件与经过脱敏的示例。

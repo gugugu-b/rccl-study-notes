@@ -29,9 +29,9 @@ fi
 NCCL_DEBUG="${NCCL_DEBUG:-INFO}"
 NCCL_DEBUG_SUBSYS="${NCCL_DEBUG_SUBSYS:-INIT,GRAPH,NET,ENV}"
 STEP_FACTOR="${STEP_FACTOR:-2}"
-SINGLE_MIN_SIZE="${SINGLE_MIN_SIZE:-${MIN_SIZE:-1M}}"
+SINGLE_MIN_SIZE="${SINGLE_MIN_SIZE:-${MIN_SIZE:-2}}"
 SINGLE_MAX_SIZE="${SINGLE_MAX_SIZE:-${MAX_SIZE:-1G}}"
-DOUBLE_MIN_SIZE="${DOUBLE_MIN_SIZE:-${MIN_SIZE:-1M}}"
+DOUBLE_MIN_SIZE="${DOUBLE_MIN_SIZE:-${MIN_SIZE:-2}}"
 DOUBLE_MAX_SIZE="${DOUBLE_MAX_SIZE:-${MAX_SIZE:-1G}}"
 EXTRA_TEST_ARGS="${EXTRA_TEST_ARGS:-}"
 
@@ -101,7 +101,7 @@ usage() {
   CSV_FILE           汇总 CSV 路径（默认 rccl_perf_summary.csv）
   CARD_NUMS          每机卡数，支持空格分隔如 "2 4 8"（默认 8）
   OPERATIONS         指定测试程序列表，如 "all_reduce_perf all_gather_perf"
-  MIN_SIZE/MAX_SIZE  扫包起止大小（单机/双机默认均为 1M~1G；单点 1G 可设 MIN_SIZE=1G）
+  MIN_SIZE/MAX_SIZE  扫包起止大小（单机/双机默认均为 2 B 到 1 GiB；单点 1G 可设 MIN_SIZE=1G MAX_SIZE=1G）
   MPI_HOME           MPI 安装路径（默认 /opt/mpi）
   NODES              节点主机名列表（默认 "bw1000-1 bw1000-2"，支持 ≥3 节点）
   NODE1_HOSTNAME / NODE2_HOSTNAME  双机节点名（与 NODES 择一使用）

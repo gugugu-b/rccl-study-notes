@@ -31,7 +31,7 @@
 | `CSV_FILE` | 统计汇总 CSV，默认 `rccl_perf_summary.csv` |
 | `CARD_NUMS` | 每机参与测试的卡数列表，默认 `(8)`，环境变量可用空格分隔如 `"2 4 8"` |
 | `OPERATIONS` | 可选，指定要运行的 `*_perf` 程序列表；默认扫描 `BUILD_DIR` 下全部可执行 `*perf*` |
-| `MIN_SIZE` / `MAX_SIZE` | 扫包起止大小，单机与双机默认均为 `1M` 到 `1G`（也可单独设 `SINGLE_*` / `DOUBLE_*`；单点测 `1G` 可设 `MIN_SIZE=1G MAX_SIZE=1G`） |
+| `MIN_SIZE` / `MAX_SIZE` | 扫包起止大小，单机与双机默认均为 `-b 2 -e 1G`。可用 `SINGLE_*` / `DOUBLE_*` 分别覆盖。单点测 `1G` 可设 `MIN_SIZE=1G MAX_SIZE=1G`。 |
 | `MPI_HOME` / `NODES` / `SSH_PORT` | MPI 路径（默认 `/opt/mpi`）、节点列表（默认 `bw1000-1 bw1000-2`，支持 ≥3 节点）、容器 SSH 端口（默认 `2222`） |
 | `NCCL_SOCKET_IFNAME` / `NCCL_IB_HCA` | 控制面网口（默认 `ens14f0`）与 IB 网卡列表（默认 `mlx5_2,mlx5_3,mlx5_4,mlx5_5`），兼容 `NCCL_IFNAME`、`SOCKET_IFNAME`、`IB_HCA` |
 | `NCCL_NET_GDR_LEVEL` / `NCCL_NET_GDR_READ` / `NCCL_IB_GID_INDEX` | GDR 级别（默认 `SYS`）、GDR 读开关（默认 `1`）；`NCCL_IB_GID_INDEX` 默认留空以适配原生 IB，测 RoCEv2 时按 `show_gids` 指定 |

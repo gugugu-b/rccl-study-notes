@@ -1,0 +1,32 @@
+# 正式镜像测试
+
+优先在业务使用的正式镜像上构建和运行 rccl-tests。候选仓库为 `harbor.sourcefind.cn:5443/dcu/admin/base/vllm` 和 `harbor.sourcefind.cn:5443/dcu/admin/base/sglang`。用户指定版本时直接采用该版本。只指定仓库时，先查看本机已有的正式标签，再按设备和所需 DTK 选择明确版本。
+
+```bash
+docker image ls harbor.sourcefind.cn:5443/dcu/admin/base/vllm
+docker image ls harbor.sourcefind.cn:5443/dcu/admin/base/sglang
+docker image inspect --format '{{.Id}} {{json .RepoDigests}}' "$image"
+```
+
+镜像未缓存时按已确认的完整标签拉取。逐轮记录完整标签、digest（或镜像 ID）、镜像内 DTK 和 RCCL 库路径。将技能目录和固定版本源码放进工作目录。容器没有外网时，在宿主提前准备仓库的离线源码包。
+
+## 启动独立测试容器
+
+先在宿主确认 GPU 进程和可用卡。下面的 `work_dir` 是绝对路径，`image` 指向已经核对的本地镜像。按分配给本轮测试的卡选择实际 render 节点，将节点放入 Bash 数组 `render_nodes`。
+
+```bash
+device_args=(--device /dev/kfd)
+for node in "${render_nodes[@]}"; do
+  device_args+=(--device "$node")
+done
+docker run --rm -it --pull=never "${device_args[@]}" --shm-size=2g \
+  --mount "type=bind,src=$work_dir,dst=$work_dir" \
+  --mount type=bind,src=/opt/hyhal,dst=/opt/hyhal,readonly \
+  --workdir "$work_dir" --entrypoint /bin/bash "$image"
+```
+
+`/opt/hyhal` 的只读挂载用于依赖宿主 HYHAL 的环境，按实际匹配情况保留。若运行时要求 `/dev/mkfd` 且宿主有该节点，可加入设备列表。独立容器直接进入 shell，沿用宿主驱动与所选镜像的应用运行时。
+
+进入后用镜像环境脚本初始化 DTK，例如 `source /opt/dtk/env.sh`。用 `rocminfo` 确认测试进程可以看到卡，再按[环境与编译](build.md)创建独立构建。脚本的 `--rccl-lib` 指向本轮要验收的库，常见路径为 `$ROCM_PATH/lib/librccl.so`。同一个镜像完成编译和测试，按日志报告实际链接版本。
+
+K100_AI 实测使用 SGLang 正式标签 `0.5.12-ubuntu22.04-dtk2604-py3.10`，镜像内为 DTK 26.04-rc4、RCCL 2.22.3（`19c80f7`）。可使用离线源码 `40b1b179`，以 `GPU_TARGETS=gfx928` 构建。

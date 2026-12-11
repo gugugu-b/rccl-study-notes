@@ -17,12 +17,12 @@
 
 单机逐项运行和 MPI 批量测试的参数与输出见[扫包与结果](skills/rccl-test/references/results.md)。
 
-### 一句话启动测试
+### 在 Agent 工作流中使用
 
-将 `<目标机器>` 和 `<工作目录>` 换成实际值后，把下面一句发给能访问目标机的 Agent。目标机器可以填 `本机` 或 SSH 主机。
+你可以让 Agent 安装 `rccl-test` 技能、准备 `rccl-tests` 并完成测试。替换 `<目标机器>` 和 `<工作目录>` 后，把下面这句话复制发给 Agent。目标机器可以填 `本机` 或 Agent 可访问的 SSH 主机。
 
 ```text
-请按 https://github.com/gugugu-b/rccl-study-notes/blob/main/skills/rccl-test/SKILL.md 在 <目标机器> 的 <工作目录> 完成单机 RCCL 测试，优先使用正式 vLLM 或 SGLang 镜像，单卡和双卡冒烟通过后在已分配的卡范围内遍历 1/2/4/8 卡，以 -b 2 -e 1G -f 2 运行全部已构建的测试算子并跳过 hypercube_perf，最后返回各组合的校验结论和原始日志路径，以及 8 卡带宽汇总 CSV。
+请从 https://github.com/gugugu-b/rccl-study-notes/tree/main/skills/rccl-test 安装并使用 rccl-test 技能，在 <目标机器> 的 <工作目录> 准备 rccl-tests 并完成单机 RCCL 测试，优先使用正式 vLLM 或 SGLang 镜像，单卡和双卡冒烟通过后在已分配的卡范围内遍历 1/2/4/8 卡，以 -b 2 -e 1G -f 2 运行全部已构建的测试算子并跳过 hypercube_perf，最后返回各组合的校验结论和原始日志路径，以及 8 卡带宽汇总 CSV。
 ```
 
 1. 在宿主用 `hy-smi` 核对可用卡和拓扑，在镜像内用 `rocminfo` 确认实测 gfx，并记录 DTK 与实际加载的 RCCL。

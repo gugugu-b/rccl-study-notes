@@ -8,11 +8,11 @@ docker image ls harbor.sourcefind.cn:5443/dcu/admin/base/sglang
 docker image inspect --format '{{.Id}} {{json .RepoDigests}}' "$image"
 ```
 
-镜像未缓存时按已确认的完整标签拉取。逐轮记录完整标签、digest（或镜像 ID）、镜像内 DTK 和 RCCL 库路径。将技能目录和固定版本源码放进工作目录。容器没有外网时，在宿主提前准备仓库的离线源码包。
+镜像未缓存时按已确认的完整标签拉取。逐轮记录完整标签、digest（或镜像 ID）、镜像内 DTK 和 RCCL 库路径。需要复制到容器的技能和固定版本源码放进本轮 `run_dir`。容器没有外网时，在宿主提前准备仓库的离线源码包。
 
 ## 启动独立测试容器
 
-先在宿主确认 GPU 进程和可用卡。下面的 `work_dir` 是绝对路径，`image` 指向已经核对的本地镜像。按分配给本轮测试的卡选择实际 render 节点，将节点放入 Bash 数组 `render_nodes`。
+先在宿主确认 GPU 进程和可用卡。使用技能中约定的绝对路径 `work_dir` 和 `run_dir`，其中 `work_dir` 用于挂载，`run_dir` 是容器内的当前目录。`image` 指向已经核对的本地镜像。按分配给本轮测试的卡选择实际 render 节点，将节点放入 Bash 数组 `render_nodes`。
 
 ```bash
 device_args=(--device /dev/kfd)
@@ -22,7 +22,8 @@ done
 docker run --rm -it --pull=never "${device_args[@]}" --shm-size=2g \
   --mount "type=bind,src=$work_dir,dst=$work_dir" \
   --mount type=bind,src=/opt/hyhal,dst=/opt/hyhal,readonly \
-  --workdir "$work_dir" --entrypoint /bin/bash "$image"
+  --env "work_dir=$work_dir" --env "run_dir=$run_dir" \
+  --workdir "$run_dir" --entrypoint /bin/bash "$image"
 ```
 
 `/opt/hyhal` 的只读挂载用于依赖宿主 HYHAL 的环境，按实际匹配情况保留。若运行时要求 `/dev/mkfd` 且宿主有该节点，可加入设备列表。独立容器直接进入 shell，沿用宿主驱动与所选镜像的应用运行时。

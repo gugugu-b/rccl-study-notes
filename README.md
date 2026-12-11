@@ -22,12 +22,12 @@
 你可以让 Agent 安装 `rccl-test` 技能、准备 `rccl-tests` 并完成测试。替换 `<目标机器>` 和 `<工作目录>` 后，把下面这句话复制发给 Agent。目标机器可以填 `本机` 或 Agent 可访问的 SSH 主机。
 
 ```text
-请从 https://github.com/gugugu-b/rccl-study-notes/tree/main/skills/rccl-test 安装并使用 rccl-test 技能，在 <目标机器> 的 <工作目录> 准备 rccl-tests 并完成单机 RCCL 测试，优先使用正式 vLLM 或 SGLang 镜像，单卡和双卡冒烟通过后在已分配的卡范围内遍历 1/2/4/8 卡，以 -b 2 -e 1G -f 2 运行技能指定的 10 个算子，返回各组合的校验结论、原始日志路径和 8 卡带宽汇总 CSV，并在 K100_AI 上对照 8 卡、1 GiB 的基线。
+请从 https://github.com/gugugu-b/rccl-study-notes/tree/main/skills/rccl-test 安装并使用 rccl-test 技能，在 <目标机器> 的 <工作目录> 准备 rccl-tests 并完成单机 RCCL 测试，优先使用正式 vLLM 或 SGLang 镜像，单卡和双卡冒烟通过后在已分配的卡范围内遍历 1/2/4/8 卡，以 -b 2 -e 1G -f 2 运行技能指定的 10 个算子，把本轮中间产物、日志和校验报告集中到 runs/<本轮目录>/，工作目录根部只写 8 卡汇总 rccl_perf_summary.csv，最后返回各组合的校验结论和日志路径，并在 K100_AI 上对照 8 卡、1 GiB 的基线。
 ```
 
-1. 在宿主用 `hy-smi` 核对可用卡和拓扑，在镜像内用 `rocminfo` 确认实测 gfx，并记录 DTK 与实际加载的 RCCL。
+1. 在工作目录的 `runs/` 下创建本轮目录，并在其中记录环境和原始日志。在宿主用 `hy-smi` 核对可用卡和拓扑，在镜像内用 `rocminfo` 确认实测 gfx，并记录 DTK 与实际加载的 RCCL。
 2. 复用同环境的 `*_perf` 程序，缺少时按实测 gfx 编译。先做 64 B 至 4 MiB 的单卡 AllReduce，再做 64 B 至 16 MiB 的双卡 AllReduce。
-3. 冒烟通过后用技能内的批量脚本运行 `single_test`。按可用卡数调整 `CARD_NUMS`，核对 10 个默认程序的构建产物。逐个核对日志中的退出码、`Out of bounds values` 和各档 `#wrong`，交付各卡数的原始日志和只汇总 8 卡的 `rccl_perf_summary.csv`。
+3. 冒烟通过后用技能内的批量脚本运行 `single_test`。按可用卡数调整 `CARD_NUMS`，核对 10 个默认程序的构建产物。逐个核对本轮日志中的退出码、`Out of bounds values` 和各档 `#wrong`。工作目录根部只写汇总 8 卡的 `rccl_perf_summary.csv`。
 
 ## 测试脚本
 
@@ -69,7 +69,7 @@
 
 ### RCCL 日志分析网站
 
-测试完成后，在页面选择 `logs/single_test/`、`logs/double_test/` 或单个原始日志，点击「生成报告」，查看带宽、校验结果和日志记录的通信拓扑。[打开 RCCL 流量报告](http://36.151.142.127)
+测试完成后，在页面选择 `logs/single_test/`、`logs/double_test/` 或单个原始日志。由技能启动的测试将日志存放在 `runs/<本轮目录>/logs/`。点击「生成报告」，查看带宽、校验结果和日志记录的通信拓扑。[打开 RCCL 流量报告](http://36.151.142.127)
 
 ## License
 

@@ -24,15 +24,17 @@
 
 使用技能随附的 [run-rccl-perf-suite.sh](../scripts/run-rccl-perf-suite.sh)。用 `MIN_SIZE` 和 `MAX_SIZE` 可覆盖包长。单机默认卡数为 `1 2 4 8`，通过 `CARD_NUMS` 可按本轮分配调整。省略 `OPERATIONS` 时，单机只选择表中这 10 个程序。部分程序缺失时，汇报实际覆盖范围。带构建后缀的程序可按实际文件名设置 `OPERATIONS`。
 
-下面以已分配 8 卡为例，`run_dir` 为本轮独立的输出目录。只分配 4 卡时可设 `CARD_NUMS="1 2 4"`。
+下面以已分配 8 卡为例，使用技能初始化时设好的 `work_dir` 和 `run_dir`。`build_dir` 与 `skill_dir` 使用绝对路径。只分配 4 卡时可设 `CARD_NUMS="1 2 4"`。
 
 ```bash
-mkdir -p "$run_dir"
-BUILD_DIR="$build_dir" LOG_DIR="$run_dir/logs" CSV_FILE="$run_dir/rccl_perf_summary.csv" \
-  EXTRA_TEST_ARGS="-c 1" \
-  bash "$skill_dir/scripts/run-rccl-perf-suite.sh" single_test
+(
+  cd "$run_dir" || exit 1
+  BUILD_DIR="$build_dir" LOG_DIR="$run_dir/logs" CSV_FILE="$work_dir/rccl_perf_summary.csv" \
+    EXTRA_TEST_ARGS="-c 1" \
+    bash "$skill_dir/scripts/run-rccl-perf-suite.sh" single_test
+)
 ```
 
-单机带宽 CSV 只追加 8 卡用例最后一档的数据。逐个用例核对原始日志中的退出码和正确性输出，单独列出运行时不支持的组合。需要生成 HTML 时，可通过 `REPORT_TOOL` 指定已有的报告生成器。 [套件参数](https://github.com/gugugu-b/rccl-study-notes#测试脚本)
+单机带宽 CSV 只追加 8 卡用例最后一档的数据。各卡数的原始日志都在 `$run_dir/logs/single_test/`。逐个核对退出码和正确性输出，单独列出运行时不支持的组合。校验矩阵或分析报告也放在本轮 `run_dir` 下。需要生成 HTML 时，可通过 `REPORT_TOOL` 指定已有的报告生成器。 [套件参数](https://github.com/gugugu-b/rccl-study-notes#测试脚本)
 
 双机或多机使用 MPI 版构建，先验证各节点的 DTK、RCCL、MPI、binary 路径、rank 放置与互通，再执行 `double_test`。设置实际的 `NODES`、控制面网口、IB/RoCE HCA 等参数，按网型核对 GID。先每机一张卡小包测试，根据日志确认实际传输路径，再扩大规模。

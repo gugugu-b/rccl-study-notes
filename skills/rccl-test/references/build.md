@@ -6,12 +6,13 @@
 
 ```bash
 source "$dtk/env.sh"
-mkdir -p "$run_dir"
-timeout 15s rocminfo > "$run_dir/rocminfo.txt"
-awk '/Name: *(gfx|K100)|Marketing Name:|BDFID:|Compute Unit:/' "$run_dir/rocminfo.txt"
+env_dir="$run_dir/env"
+mkdir -p "$env_dir"
+timeout 15s rocminfo > "$env_dir/rocminfo.txt"
+awk '/Name: *(gfx|K100)|Marketing Name:|BDFID:|Compute Unit:/' "$env_dir/rocminfo.txt"
 timeout 15s "$smi"
 timeout 15s "$smi" --showpids
-timeout 15s "$smi" --showbus --showtopotype --showtoponuma > "$run_dir/topology.txt"
+timeout 15s "$smi" --showbus --showtopotype --showtoponuma > "$env_dir/topology.txt"
 ```
 
 SMI 参数因版本而异，优先看本机 `--help`。保留型号、实际 gfx、CU、BDF、DTK 版本和驱动信息。以执行环境的可见设备和测试输出校对 HIP ordinal。测试用到的卡由用户分配或确认空闲。同机推理作业可能占用所需的显存和带宽。
@@ -20,7 +21,7 @@ K100_AI 已验证配置为 8 张 gfx928、每卡 128 CU，卡间链路为 PCIe�
 
 ## 选择源码与编译
 
-优先选当前 DTK 的 RCCL 头文件和库支持的 rccl-tests 版本。记录实际 Git 提交或离线包版本，使用工作目录中的独立解包目录。仓库提供固定提交的离线包。 [rccl-study-notes 源码归档](https://github.com/gugugu-b/rccl-study-notes/tree/main/doc/references/hygon)
+优先选当前 DTK 的 RCCL 头文件和库支持的 rccl-tests 版本。记录实际 Git 提交或离线包版本。需要重新编译时，将源码解包或检出到 `$run_dir/src/` 下并在其中构建。仓库提供固定提交的离线包。 [rccl-study-notes 源码归档](https://github.com/gugugu-b/rccl-study-notes/tree/main/doc/references/hygon)
 
 支持 `GPU_TARGETS` 的 Makefile 路径示例。将 `src` 指向解包或检出的源码，将 `gfx` 设为 `rocminfo` 的实测值。K100_AI 上跳过 gfx928 的构建可能在执行校验内核时报 `invalid device function` 或 `hipErrorNoBinaryForGpu`。
 

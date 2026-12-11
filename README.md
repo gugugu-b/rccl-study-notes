@@ -67,6 +67,10 @@
 
 双机/多机模式下默认使用 `--prefix /opt/mpi`、`--allow-run-as-root`、`HIP_VISIBLE_DEVICES`、`NCCL_NET_GDR_LEVEL=SYS` 与 `NCCL_NET_GDR_READ=1`，并自动按 OpenMPI 版本选择 `--prtemca plm_ssh_args "-p $SSH_PORT"`（OpenMPI 5）或 `--mca plm_rsh_args "-p $SSH_PORT"`（OpenMPI 4）。原生 IB 默认不强制传 `NCCL_IB_GID_INDEX`，测 RoCEv2 时按需通过环境变量传入。
 
+### RCCL 日志分析网站
+
+测试完成后，在页面选择 `logs/single_test/`、`logs/double_test/` 或单个原始日志，点击「生成报告」，查看带宽、校验结果和日志记录的通信拓扑。[打开 RCCL 流量报告](http://36.151.142.127)
+
 ## License
 
 MIT License。

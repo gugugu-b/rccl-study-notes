@@ -31,4 +31,4 @@ docker run --rm -it --pull=never "${device_args[@]}" --shm-size=2g \
 
 K100_AI 实测使用 SGLang 正式标签 `0.5.12-ubuntu22.04-dtk2604-py3.10`，镜像内为 DTK 26.04-rc4、RCCL 2.22.3（`19c80f7`）。可使用离线源码 `40b1b179`，以 `GPU_TARGETS=gfx928` 构建。
 
-这一镜像的 `all_reduce_bias_perf` 会报告 RCCL 缺少 `ncclAllReduceWithBias`。整套测试保留该用例的日志，并将它记为当前运行时不支持。
+在该镜像中单独运行 `all_reduce_bias_perf` 时，RCCL 会报告缺少 `ncclAllReduceWithBias`。

@@ -1,0 +1,11 @@
+collective,benchmark,cards,message_bytes,in_place_busbw_gbs
+all_reduce,all_reduce_perf,8,1073741824,25.86
+all_gather,all_gather_perf,8,1073741824,25.47
+all_to_all,alltoall_perf,8,1073741824,13.31
+all_to_allv,alltoallv_perf,8,1073741824,10.94
+broadcast,broadcast_perf,8,1073741824,25.21
+gather,gather_perf,8,1073741824,24.72
+reduce,reduce_perf,8,1073741824,26.85
+reduce_scatter,reduce_scatter_perf,8,1073741824,24.97
+scatter,scatter_perf,8,1073741824,25.25
+sendrecv,sendrecv_perf,8,1073741824,15.12

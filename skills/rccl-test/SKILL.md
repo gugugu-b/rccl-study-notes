@@ -28,12 +28,13 @@ options=(--output-dir "$work_dir/runs" --rccl-lib "$rccl_lib")
 "${runner[@]}" "$build_dir/all_reduce_perf" "${options[@]}" --devices 0,1 --min-size 64 --max-size 16M
 ```
 
-冒烟通过后，按实际分配的卡做正式测试。完整单机测试遍历 1、2、4、8 卡中可用的档位，运行构建目录下的全部可执行 `*_perf` 算子并跳过 `hypercube_perf`。正式测试默认扫到 1 GiB。冒烟失败或出现设备级异常时，先保留现场并定位原因。
+冒烟通过后，正式单机测试遍历 1、2、4、8 卡中可用的档位，并对本轮卡组测试[表中指定的 10 个算子](references/k100ai-8gpu-1g.csv)。正式测试默认扫到 1 GiB。冒烟失败或出现设备级异常时，先保留现场并定位原因。
 
-完整单机测试用技能随附的 [run-rccl-perf-suite.sh](scripts/run-rccl-perf-suite.sh) 的 `single_test`。按实测卡数设置 `CARD_NUMS`，让脚本从构建目录发现算子。汇总 CSV 只写 8 卡数据，各卡数的测试结果见对应日志。批量输出位置与 MPI 参数见[扫包与结果](references/results.md)。
+完整单机测试用技能随附的 [run-rccl-perf-suite.sh](scripts/run-rccl-perf-suite.sh) 的 `single_test`。按实测卡数设置 `CARD_NUMS`，核对构建目录包含这 10 个程序。汇总 CSV 只写 8 卡数据，各卡数的测试结果见对应日志。批量输出位置与 MPI 参数见[扫包与结果](references/results.md)。
 
 ## 验收
 
 - 单项运行查看 `status.json`、`benchmark.log`、`ldd.txt`、`results.csv`。单机批量运行核对每份日志的 `exit_code` 和校验输出。进程退出码为 0、有效表格行存在、校验汇总是 `Out of bounds values : 0 OK`，且已校验的 `#wrong` 均为 0，才报告正确性通过。标出 in-place 校验为 `N/A` 的组合，以及运行时明确不支持的算子。
 - 根据日志设备行确认实际 rank 和 BDF。根据 CSV 的实际 `size_bytes` 报告对应包长的 `time`、`algbw` 和 `busbw`，分开写 out-of-place 和 in-place。带宽回归使用相同设备对、版本、参数和包长的基线。
+- K100_AI 的 8 卡用例按实际达到的 1 GiB 档，逐项对照[用户提供的基线](references/k100ai-8gpu-1g.csv)。比对方式见[扫包与结果](references/results.md#k100_ai-基线)。
 - 交付镜像标签与 digest（或本地镜像 ID）、型号与 gfx、卡数与拓扑、DTK/RCCL、源码版本、测试配置、结论和日志路径。发布到公共仓库时，仅提交通用技能文件与经过脱敏的示例。

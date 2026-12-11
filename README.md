@@ -15,19 +15,19 @@
 
 `rccl-test` 在正式 vLLM 或 SGLang 镜像中完成海光 DCU 环境检查、`rccl-tests` 构建、单卡和双卡冒烟，以及多卡扫包与正确性校验。该流程已在 K100_AI 上使用正式 SGLang 镜像实测。[使用 rccl-test](skills/rccl-test/SKILL.md) · [技能索引](skills/README.md)
 
-单机逐项运行和 MPI 批量测试的参数与输出见[扫包与结果](skills/rccl-test/references/results.md)。
+单机逐项运行和 MPI 批量测试的参数与输出见[扫包与结果](skills/rccl-test/references/results.md)。技能随附用户提供的 [K100_AI 8 卡、1 GiB 基线](skills/rccl-test/references/k100ai-8gpu-1g.csv)。
 
 ### 在 Agent 工作流中使用
 
 你可以让 Agent 安装 `rccl-test` 技能、准备 `rccl-tests` 并完成测试。替换 `<目标机器>` 和 `<工作目录>` 后，把下面这句话复制发给 Agent。目标机器可以填 `本机` 或 Agent 可访问的 SSH 主机。
 
 ```text
-请从 https://github.com/gugugu-b/rccl-study-notes/tree/main/skills/rccl-test 安装并使用 rccl-test 技能，在 <目标机器> 的 <工作目录> 准备 rccl-tests 并完成单机 RCCL 测试，优先使用正式 vLLM 或 SGLang 镜像，单卡和双卡冒烟通过后在已分配的卡范围内遍历 1/2/4/8 卡，以 -b 2 -e 1G -f 2 运行全部已构建的测试算子并跳过 hypercube_perf，最后返回各组合的校验结论和原始日志路径，以及 8 卡带宽汇总 CSV。
+请从 https://github.com/gugugu-b/rccl-study-notes/tree/main/skills/rccl-test 安装并使用 rccl-test 技能，在 <目标机器> 的 <工作目录> 准备 rccl-tests 并完成单机 RCCL 测试，优先使用正式 vLLM 或 SGLang 镜像，单卡和双卡冒烟通过后在已分配的卡范围内遍历 1/2/4/8 卡，以 -b 2 -e 1G -f 2 运行技能指定的 10 个算子，返回各组合的校验结论、原始日志路径和 8 卡带宽汇总 CSV，并在 K100_AI 上对照 8 卡、1 GiB 的基线。
 ```
 
 1. 在宿主用 `hy-smi` 核对可用卡和拓扑，在镜像内用 `rocminfo` 确认实测 gfx，并记录 DTK 与实际加载的 RCCL。
 2. 复用同环境的 `*_perf` 程序，缺少时按实测 gfx 编译。先做 64 B 至 4 MiB 的单卡 AllReduce，再做 64 B 至 16 MiB 的双卡 AllReduce。
-3. 冒烟通过后用技能内的批量脚本运行 `single_test`。按可用卡数调整 `CARD_NUMS`，由脚本发现测试算子。逐个核对日志中的退出码、`Out of bounds values` 和各档 `#wrong`，交付各卡数的原始日志和只汇总 8 卡的 `rccl_perf_summary.csv`。
+3. 冒烟通过后用技能内的批量脚本运行 `single_test`。按可用卡数调整 `CARD_NUMS`，核对 10 个默认程序的构建产物。逐个核对日志中的退出码、`Out of bounds values` 和各档 `#wrong`，交付各卡数的原始日志和只汇总 8 卡的 `rccl_perf_summary.csv`。
 
 ## 测试脚本
 
@@ -48,7 +48,7 @@
 | `LOG_DIR` | 日志输出目录，默认 `logs/`（分 `single_test/`、`double_test/`） |
 | `CSV_FILE` | 统计汇总 CSV，默认 `rccl_perf_summary.csv` |
 | `CARD_NUMS` | 每机参与测试的卡数列表，单机默认 `"1 2 4 8"`，MPI 默认每机 `8`。可按分配的卡数覆盖，如 `"1 2 4"`。 |
-| `OPERATIONS` | 可选，指定要运行的测试程序列表。单机默认发现构建目录中可执行的 `*_perf` 算子并跳过 `hypercube_perf`。 |
+| `OPERATIONS` | 可选，指定要运行的测试程序列表。单机默认使用基线表 `benchmark` 列中的 10 个程序，MPI 默认扫描构建目录。 |
 | `MIN_SIZE` / `MAX_SIZE` | 扫包起止大小，单机与双机默认均为 `-b 2 -e 1G`。可用 `SINGLE_*` / `DOUBLE_*` 分别覆盖。单点测 `1G` 可设 `MIN_SIZE=1G MAX_SIZE=1G`。 |
 | `MPI_HOME` / `NODES` / `SSH_PORT` | MPI 路径（默认 `/opt/mpi`）、节点列表（默认 `bw1000-1 bw1000-2`，支持 ≥3 节点）、容器 SSH 端口（默认 `2222`） |
 | `NCCL_SOCKET_IFNAME` / `NCCL_IB_HCA` | 控制面网口（默认 `ens14f0`）与 IB 网卡列表（默认 `mlx5_2,mlx5_3,mlx5_4,mlx5_5`），兼容 `NCCL_IFNAME`、`SOCKET_IFNAME`、`IB_HCA` |

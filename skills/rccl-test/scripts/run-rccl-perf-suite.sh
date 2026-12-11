@@ -104,7 +104,7 @@ usage() {
   LOG_DIR            日志输出根目录（默认 logs）
   CSV_FILE           汇总 CSV 路径（默认 rccl_perf_summary.csv，单机汇总 8 卡）
   CARD_NUMS          每机卡数，单机默认 "1 2 4 8"，MPI 默认每机 8
-  OPERATIONS         指定测试程序列表，如 "all_reduce_perf all_gather_perf"
+  OPERATIONS         指定测试程序列表，单机默认指定的 10 项，MPI 默认扫描构建目录
   MIN_SIZE/MAX_SIZE  扫包起止大小（单机/双机默认均为 2 B 到 1 GiB；单点 1G 可设 MIN_SIZE=1G MAX_SIZE=1G）
   MPI_HOME           MPI 安装路径（默认 /opt/mpi）
   NODES              节点主机名列表（默认 "bw1000-1 bw1000-2"，支持 ≥3 节点）
@@ -198,7 +198,6 @@ build_host_spec() {
 }
 
 discover_operations() {
-    local pattern=$1
     if [[ ! -d "$BUILD_DIR" ]]; then
         echo -e "\033[31m[错误] 构建目录不存在: $BUILD_DIR\033[0m" >&2
         exit 1
@@ -214,14 +213,13 @@ discover_operations() {
         return 0
     fi
     local list=()
-    local path base
-    for path in "$BUILD_DIR"/*; do
+    local path
+    for path in "$@"; do
         [[ -f "$path" && -x "$path" ]] || continue
-        base=$(basename "$path")
-        [[ "$base" == $pattern ]] && list+=("$base")
+        list+=("${path##*/}")
     done
     if (( ${#list[@]} == 0 )); then
-        echo -e "\033[31m[错误] $BUILD_DIR 下未找到任何可执行 *perf 测试程序\033[0m" >&2
+        echo -e "\033[31m[错误] $BUILD_DIR 下未找到本模式的可执行测试程序\033[0m" >&2
         exit 1
     fi
     OPERATIONS="${list[*]}"
@@ -360,7 +358,7 @@ generate_report() {
 
 # 双机/多机测试：跑所有算子（包含 hypercube_perf）
 double_test() {
-    discover_operations '*[Pp][Ee][Rr][Ff]*'
+    discover_operations "$BUILD_DIR"/*[Pp][Ee][Rr][Ff]*
     init_csv
     local min_size="$DOUBLE_MIN_SIZE"
     local max_size="$DOUBLE_MAX_SIZE"
@@ -441,9 +439,11 @@ double_test() {
     generate_report "${mode_cn}套件测试" "$run_dir" "$metrics_dir" "$run_dir/rccl-report.html" "${generated_logs[@]}"
 }
 
-# 单机测试：单独跳过 hypercube_perf
+# 单机测试默认只选择下列十个算子。
 single_test() {
-    discover_operations '*_[Pp][Ee][Rr][Ff]*'
+    discover_operations \
+        "$BUILD_DIR"/{all_reduce,all_gather,alltoall,alltoallv,broadcast}_perf \
+        "$BUILD_DIR"/{gather,reduce,reduce_scatter,scatter,sendrecv}_perf
     init_csv
     local min_size="$SINGLE_MIN_SIZE"
     local max_size="$SINGLE_MAX_SIZE"

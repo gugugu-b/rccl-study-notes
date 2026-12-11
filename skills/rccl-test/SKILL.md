@@ -28,12 +28,12 @@ options=(--output-dir "$work_dir/runs" --rccl-lib "$rccl_lib")
 "${runner[@]}" "$build_dir/all_reduce_perf" "${options[@]}" --devices 0,1 --min-size 64 --max-size 16M
 ```
 
-冒烟通过后，按任务需要增加跨 NUMA 卡对、卡数和算子。正式测试默认扫到 1 GiB，使用 `--min-size` 和 `--max-size` 可按测试目的和可用显存调整范围。阻塞、校验错误或运行时异常时，保留首个失败用例和当轮日志，暂停扩大测试。
+冒烟通过后，按实际分配的卡做正式测试。完整单机测试遍历 1、2、4、8 卡中可用的档位，运行构建目录下的全部可执行 `*_perf` 算子并跳过 `hypercube_perf`。正式测试默认扫到 1 GiB。冒烟失败或出现设备级异常时，先保留现场并定位原因。
 
-批量或 MPI 测试使用技能随附的 [run-rccl-perf-suite.sh](scripts/run-rccl-perf-suite.sh)，参数见[扫包与结果](references/results.md)。
+完整单机测试用技能随附的 [run-rccl-perf-suite.sh](scripts/run-rccl-perf-suite.sh) 的 `single_test`。按实测卡数设置 `CARD_NUMS`，让脚本从构建目录发现算子。批量输出位置与 MPI 参数见[扫包与结果](references/results.md)。
 
 ## 验收
 
-- 查看每次执行的 `status.json`、`benchmark.log`、`ldd.txt`、`results.csv`。进程退出码为 0、有效表格行存在、尾行是 `Out of bounds values : 0 OK`，且已校验的 `#wrong` 均为 0，才报告正确性通过。部分算子的 in-place 校验会输出 `N/A`，单独标出覆盖范围。
+- 单项运行查看 `status.json`、`benchmark.log`、`ldd.txt`、`results.csv`。单机批量运行核对每份日志的 `exit_code` 和校验输出。进程退出码为 0、有效表格行存在、校验汇总是 `Out of bounds values : 0 OK`，且已校验的 `#wrong` 均为 0，才报告正确性通过。标出 in-place 校验为 `N/A` 的组合，以及运行时明确不支持的算子。
 - 根据日志设备行确认实际 rank 和 BDF。根据 CSV 的实际 `size_bytes` 报告对应包长的 `time`、`algbw` 和 `busbw`，分开写 out-of-place 和 in-place。带宽回归使用相同设备对、版本、参数和包长的基线。
 - 交付镜像标签与 digest（或本地镜像 ID）、型号与 gfx、卡数与拓扑、DTK/RCCL、源码版本、测试配置、结论和日志路径。发布到公共仓库时，仅提交通用技能文件与经过脱敏的示例。

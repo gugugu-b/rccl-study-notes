@@ -19,7 +19,11 @@ fi
 LOG_DIR="${LOG_DIR:-logs}"
 CSV_FILE="${CSV_FILE:-rccl_perf_summary.csv}"
 if [[ -z "${CARD_NUMS+x}" ]]; then
-    CARD_NUMS=(8)
+    if [[ "${1:-single_test}" == single_test ]]; then
+        CARD_NUMS=(1 2 4 8)
+    else
+        CARD_NUMS=(8)
+    fi
 elif [[ "$(declare -p CARD_NUMS 2>/dev/null)" != "declare -a"* ]]; then
     read -r -a CARD_NUMS <<< "$CARD_NUMS"
 fi
@@ -99,7 +103,7 @@ usage() {
   BUILD_DIR          rccl-tests 构建目录（自动探测 /root/rccl-tests-master/build 等）
   LOG_DIR            日志输出根目录（默认 logs）
   CSV_FILE           汇总 CSV 路径（默认 rccl_perf_summary.csv）
-  CARD_NUMS          每机卡数，支持空格分隔如 "2 4 8"（默认 8）
+  CARD_NUMS          每机卡数，单机默认 "1 2 4 8"，MPI 默认每机 8
   OPERATIONS         指定测试程序列表，如 "all_reduce_perf all_gather_perf"
   MIN_SIZE/MAX_SIZE  扫包起止大小（单机/双机默认均为 2 B 到 1 GiB；单点 1G 可设 MIN_SIZE=1G MAX_SIZE=1G）
   MPI_HOME           MPI 安装路径（默认 /opt/mpi）
@@ -194,6 +198,7 @@ build_host_spec() {
 }
 
 discover_operations() {
+    local pattern=$1
     if [[ ! -d "$BUILD_DIR" ]]; then
         echo -e "\033[31m[错误] 构建目录不存在: $BUILD_DIR\033[0m" >&2
         exit 1
@@ -213,9 +218,7 @@ discover_operations() {
     for path in "$BUILD_DIR"/*; do
         [[ -f "$path" && -x "$path" ]] || continue
         base=$(basename "$path")
-        case "$base" in
-            *[Pp][Ee][Rr][Ff]*) list+=("$base") ;;
-        esac
+        [[ "$base" == $pattern ]] && list+=("$base")
     done
     if (( ${#list[@]} == 0 )); then
         echo -e "\033[31m[错误] $BUILD_DIR 下未找到任何可执行 *perf 测试程序\033[0m" >&2
@@ -357,7 +360,7 @@ generate_report() {
 
 # 双机/多机测试：跑所有算子（包含 hypercube_perf）
 double_test() {
-    discover_operations
+    discover_operations '*[Pp][Ee][Rr][Ff]*'
     init_csv
     local min_size="$DOUBLE_MIN_SIZE"
     local max_size="$DOUBLE_MAX_SIZE"
@@ -440,7 +443,7 @@ double_test() {
 
 # 单机测试：单独跳过 hypercube_perf
 single_test() {
-    discover_operations
+    discover_operations '*_[Pp][Ee][Rr][Ff]*'
     init_csv
     local min_size="$SINGLE_MIN_SIZE"
     local max_size="$SINGLE_MAX_SIZE"
@@ -455,7 +458,7 @@ single_test() {
     for oper in $OPERATIONS; do
         [[ "$oper" =~ hypercube ]] && continue
         for card in "${CARD_NUMS[@]}"; do
-            (( card <= 1 )) && continue
+            (( card < 1 )) && continue
             local visible_devs
             visible_devs=$(build_visible_devices "$card")
             local log_file="$run_dir/${oper}_${card}cards.log"
@@ -475,6 +478,7 @@ single_test() {
             if (( rc != 0 )); then
                 echo -e "\033[33m[警告] $oper 单机测试退出码为 $rc，详情见 $log_file\033[0m" >&2
             fi
+            printf '# exit_code=%d\n' "$rc" >> "$log_file"
             generated_logs+=("$log_file")
             record_result "$oper" "单机" "$card" "$max_size" "$log_file"
         done

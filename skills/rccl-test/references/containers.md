@@ -30,3 +30,5 @@ docker run --rm -it --pull=never "${device_args[@]}" --shm-size=2g \
 进入后用镜像环境脚本初始化 DTK，例如 `source /opt/dtk/env.sh`。用 `rocminfo` 确认测试进程可以看到卡，再按[环境与编译](build.md)创建独立构建。脚本的 `--rccl-lib` 指向本轮要验收的库，常见路径为 `$ROCM_PATH/lib/librccl.so`。同一个镜像完成编译和测试，按日志报告实际链接版本。
 
 K100_AI 实测使用 SGLang 正式标签 `0.5.12-ubuntu22.04-dtk2604-py3.10`，镜像内为 DTK 26.04-rc4、RCCL 2.22.3（`19c80f7`）。可使用离线源码 `40b1b179`，以 `GPU_TARGETS=gfx928` 构建。
+
+这一镜像的 `all_reduce_bias_perf` 会报告 RCCL 缺少 `ncclAllReduceWithBias`。整套测试保留该用例的日志，并将它记为当前运行时不支持。

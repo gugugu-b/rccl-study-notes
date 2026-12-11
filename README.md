@@ -22,12 +22,12 @@
 将 `<目标机器>` 和 `<工作目录>` 换成实际值后，把下面一句发给能访问目标机的 Agent。目标机器可以填 `本机` 或 SSH 主机。
 
 ```text
-请按 https://github.com/gugugu-b/rccl-study-notes/blob/main/skills/rccl-test/SKILL.md 在 <目标机器> 的 <工作目录> 完成单机 RCCL 测试，优先使用正式 vLLM 或 SGLang 镜像，单卡和双卡冒烟通过后用已分配的卡按 -b 2 -e 1G -f 2 跑 AllReduce、AllGather、ReduceScatter、AllToAll，并返回校验结论、带宽 CSV 和原始日志路径。
+请按 https://github.com/gugugu-b/rccl-study-notes/blob/main/skills/rccl-test/SKILL.md 在 <目标机器> 的 <工作目录> 完成单机 RCCL 测试，优先使用正式 vLLM 或 SGLang 镜像，单卡和双卡冒烟通过后在已分配的卡范围内遍历 1/2/4/8 卡，以 -b 2 -e 1G -f 2 运行全部已构建的测试算子并跳过 hypercube_perf，最后返回各组合的校验结论、带宽 CSV 和原始日志路径。
 ```
 
 1. 在宿主用 `hy-smi` 核对可用卡和拓扑，在镜像内用 `rocminfo` 确认实测 gfx，并记录 DTK 与实际加载的 RCCL。
 2. 复用同环境的 `*_perf` 程序，缺少时按实测 gfx 编译。先做 64 B 至 4 MiB 的单卡 AllReduce，再做 64 B 至 16 MiB 的双卡 AllReduce。
-3. 冒烟通过后扫包，核对进程退出码、`Out of bounds values` 和各档 `#wrong`，在工作目录中保留 `status.json`、`results.csv` 和 `benchmark.log`。
+3. 冒烟通过后用技能内的批量脚本运行 `single_test`。按可用卡数调整 `CARD_NUMS`，由脚本发现测试算子。逐个核对日志中的退出码、`Out of bounds values` 和各档 `#wrong`，交付 `rccl_perf_summary.csv` 和 `logs/single_test/`。
 
 ## 测试脚本
 
@@ -47,8 +47,8 @@
 | `BUILD_DIR` | `rccl-tests` 构建目录，默认依次探测 `/root/rccl-tests-master/build`、`/workspace/rccl-tests-master/build` 与 `rccl-tests/build` |
 | `LOG_DIR` | 日志输出目录，默认 `logs/`（分 `single_test/`、`double_test/`） |
 | `CSV_FILE` | 统计汇总 CSV，默认 `rccl_perf_summary.csv` |
-| `CARD_NUMS` | 每机参与测试的卡数列表，默认 `(8)`，环境变量可用空格分隔如 `"2 4 8"` |
-| `OPERATIONS` | 可选，指定要运行的 `*_perf` 程序列表；默认扫描 `BUILD_DIR` 下全部可执行 `*perf*` |
+| `CARD_NUMS` | 每机参与测试的卡数列表，单机默认 `"1 2 4 8"`，MPI 默认每机 `8`。可按分配的卡数覆盖，如 `"1 2 4"`。 |
+| `OPERATIONS` | 可选，指定要运行的测试程序列表。单机默认发现构建目录中可执行的 `*_perf` 算子并跳过 `hypercube_perf`。 |
 | `MIN_SIZE` / `MAX_SIZE` | 扫包起止大小，单机与双机默认均为 `-b 2 -e 1G`。可用 `SINGLE_*` / `DOUBLE_*` 分别覆盖。单点测 `1G` 可设 `MIN_SIZE=1G MAX_SIZE=1G`。 |
 | `MPI_HOME` / `NODES` / `SSH_PORT` | MPI 路径（默认 `/opt/mpi`）、节点列表（默认 `bw1000-1 bw1000-2`，支持 ≥3 节点）、容器 SSH 端口（默认 `2222`） |
 | `NCCL_SOCKET_IFNAME` / `NCCL_IB_HCA` | 控制面网口（默认 `ens14f0`）与 IB 网卡列表（默认 `mlx5_2,mlx5_3,mlx5_4,mlx5_5`），兼容 `NCCL_IFNAME`、`SOCKET_IFNAME`、`IB_HCA` |

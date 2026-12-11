@@ -3,7 +3,7 @@
 ## 多卡与对照
 
 - 根据实际可见设备选择测试组合。同 NUMA 和跨 NUMA 双卡可以用不同的 `--devices` 单独运行，确认 rank 对应的 BDF 后再比较。
-- 正式多卡测试默认用 `-b 2 -e 1G -f 2`，可按实际构建产物依次选择 `all_reduce_perf`、`all_gather_perf`、`reduce_scatter_perf`、`alltoall_perf`。扩展到 Broadcast、Reduce 等请求的算子时，保持卡组、包长、dtype 和迭代配置一致。某些版本的 `hypercube_perf` 需要 `--one-thread-per-gpu` 和 2 的幂数量的卡，按该版本帮助和正确性结果核对。
+- 正式扫包默认用 `-b 2 -e 1G -f 2`。完整单机测试对可用的 1、2、4、8 卡档位运行全部已构建的算子并跳过 `hypercube_perf`。专门复现 HyperCube 时，某些版本需要 `--one-thread-per-gpu` 和 2 的幂数量的卡，按该版本帮助和正确性结果核对。
 - 默认使用 float、20 次计时迭代、5 次预热。修改 dtype、`NCCL_ALGO`、`NCCL_PROTO` 等做对照时，记录显式配置并保持其他条件一致。可重复测量固定包长并给出中位数、区间与样本数。
 - 查看通信路由时，用 `NCCL_DEBUG=INFO NCCL_DEBUG_SUBSYS=INIT,GRAPH,NET` 重跑较小用例，并从日志核对 rank 与传输路径。NUMA 策略、IOMMU 与 CPU 绑定作为本轮环境条件记录。
 
@@ -16,17 +16,17 @@
 
 ## 复用仓库批量套件
 
-使用技能随附的 [run-rccl-perf-suite.sh](../scripts/run-rccl-perf-suite.sh)。单机和 MPI 模式默认用 `-b 2 -e 1G -f 2`，用 `MIN_SIZE` 和 `MAX_SIZE` 可覆盖包长。根据目标卡型和拓扑指定构建目录、可用卡数和算子。
+使用技能随附的 [run-rccl-perf-suite.sh](../scripts/run-rccl-perf-suite.sh)。用 `MIN_SIZE` 和 `MAX_SIZE` 可覆盖包长。单机默认卡数为 `1 2 4 8`，通过 `CARD_NUMS` 可按本轮分配调整。省略 `OPERATIONS` 时，从 `BUILD_DIR` 发现已构建的可执行 `*_perf` 算子，包含带构建后缀的程序，并跳过 `hypercube_perf`。
 
-下面的 `cards_per_node` 为本轮已核对的每机卡数，`run_dir` 为本轮独立的输出目录。
+下面以已分配 8 卡为例，`run_dir` 为本轮独立的输出目录。只分配 4 卡时可设 `CARD_NUMS="1 2 4"`。
 
 ```bash
 mkdir -p "$run_dir"
 BUILD_DIR="$build_dir" LOG_DIR="$run_dir/logs" CSV_FILE="$run_dir/rccl_perf_summary.csv" \
-  CARD_NUMS="$cards_per_node" OPERATIONS="all_reduce_perf all_gather_perf" EXTRA_TEST_ARGS="-c 1" \
+  EXTRA_TEST_ARGS="-c 1" \
   bash "$skill_dir/scripts/run-rccl-perf-suite.sh" single_test
 ```
 
-套件的带宽 CSV 汇总各用例最后一档。逐个用例核对原始日志和校验尾行。需要生成 HTML 时，可通过 `REPORT_TOOL` 指定已有的报告生成器。 [套件参数](https://github.com/gugugu-b/rccl-study-notes#测试脚本)
+套件的带宽 CSV 汇总各用例最后一档。逐个用例核对日志中的退出码和正确性输出，单独列出运行时不支持的组合。需要生成 HTML 时，可通过 `REPORT_TOOL` 指定已有的报告生成器。 [套件参数](https://github.com/gugugu-b/rccl-study-notes#测试脚本)
 
 双机或多机使用 MPI 版构建，先验证各节点的 DTK、RCCL、MPI、binary 路径、rank 放置与互通，再执行 `double_test`。设置实际的 `NODES`、控制面网口、IB/RoCE HCA 等参数，按网型核对 GID。先每机一张卡小包测试，根据日志确认实际传输路径，再扩大规模。

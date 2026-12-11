@@ -15,7 +15,19 @@
 
 `rccl-test` 在正式 vLLM 或 SGLang 镜像中完成海光 DCU 环境检查、`rccl-tests` 构建、单卡和双卡冒烟，以及多卡扫包与正确性校验。该流程已在 K100_AI 上使用正式 SGLang 镜像实测。[使用 rccl-test](skills/rccl-test/SKILL.md) · [技能索引](skills/README.md)
 
-正式测试默认使用 `-b 2 -e 1G -f 2`。单机逐项运行和 MPI 批量测试的参数与输出见[扫包与结果](skills/rccl-test/references/results.md)。
+单机逐项运行和 MPI 批量测试的参数与输出见[扫包与结果](skills/rccl-test/references/results.md)。
+
+### 一句话启动测试
+
+将 `<目标机器>` 和 `<工作目录>` 换成实际值后，把下面一句发给能访问目标机的 Agent。目标机器可以填 `本机` 或 SSH 主机。
+
+```text
+请按 https://github.com/gugugu-b/rccl-study-notes/blob/main/skills/rccl-test/SKILL.md 在 <目标机器> 的 <工作目录> 完成单机 RCCL 测试，优先使用正式 vLLM 或 SGLang 镜像，单卡和双卡冒烟通过后用已分配的卡按 -b 2 -e 1G -f 2 跑 AllReduce、AllGather、ReduceScatter、AllToAll，并返回校验结论、带宽 CSV 和原始日志路径。
+```
+
+1. 在宿主用 `hy-smi` 核对可用卡和拓扑，在镜像内用 `rocminfo` 确认实测 gfx，并记录 DTK 与实际加载的 RCCL。
+2. 复用同环境的 `*_perf` 程序，缺少时按实测 gfx 编译。先做 64 B 至 4 MiB 的单卡 AllReduce，再做 64 B 至 16 MiB 的双卡 AllReduce。
+3. 冒烟通过后扫包，核对进程退出码、`Out of bounds values` 和各档 `#wrong`，在工作目录中保留 `status.json`、`results.csv` 和 `benchmark.log`。
 
 ## 测试脚本
 

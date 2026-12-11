@@ -11,6 +11,12 @@
 
 `rccl/` 是本地 RCCL 源码参考副本。[rccl-tests](rccl-tests/README.md) 是本仓库的测试套件子模块。
 
+## RCCL 测试技能
+
+`rccl-test` 在正式 vLLM 或 SGLang 镜像中完成海光 DCU 环境检查、`rccl-tests` 构建、单卡和双卡冒烟，以及多卡扫包与正确性校验。该流程已在 K100_AI 上使用正式 SGLang 镜像实测。[使用 rccl-test](skills/rccl-test/SKILL.md) · [技能索引](skills/README.md)
+
+正式测试默认使用 `-b 2 -e 1G -f 2`。单机逐项运行和 MPI 批量测试的参数与输出见[扫包与结果](skills/rccl-test/references/results.md)。
+
 ## 测试脚本
 
 [run-rccl-perf-suite.sh](run-rccl-perf-suite.sh) 用于批量运行 `rccl-tests` 构建产物中的 `*_perf` 性能程序，支持单机、双机 MPI 两种测试模式，并与 `../rccl-private/tools/rccl-log-report` 报告生成器配套使用。

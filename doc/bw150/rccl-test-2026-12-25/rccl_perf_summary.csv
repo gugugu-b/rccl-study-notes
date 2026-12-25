@@ -1,0 +1,11 @@
+算子类型,测试模式,卡数,数据包大小,In-Place_BusBW(GB/s),DTK版本
+all_reduce_perf,单机,8,1G,47.43,DTK-26.04-rc4Wed_Mar_18_13:01:34_CST_2026
+all_gather_perf,单机,8,1G,49.01,DTK-26.04-rc4Wed_Mar_18_13:01:34_CST_2026
+alltoall_perf,单机,8,1G,26.19,DTK-26.04-rc4Wed_Mar_18_13:01:34_CST_2026
+alltoallv_perf,单机,8,1G,23.30,DTK-26.04-rc4Wed_Mar_18_13:01:34_CST_2026
+broadcast_perf,单机,8,1G,54.03,DTK-26.04-rc4Wed_Mar_18_13:01:34_CST_2026
+gather_perf,单机,8,1G,52.46,DTK-26.04-rc4Wed_Mar_18_13:01:34_CST_2026
+reduce_perf,单机,8,1G,54.05,DTK-26.04-rc4Wed_Mar_18_13:01:34_CST_2026
+reduce_scatter_perf,单机,8,1G,51.10,DTK-26.04-rc4Wed_Mar_18_13:01:34_CST_2026
+scatter_perf,单机,8,1G,71.64,DTK-26.04-rc4Wed_Mar_18_13:01:34_CST_2026
+sendrecv_perf,单机,8,1G,16.25,DTK-26.04-rc4Wed_Mar_18_13:01:34_CST_2026

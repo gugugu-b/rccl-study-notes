@@ -1,0 +1,5 @@
+operator,cards,status,exit_code,out_of_bounds,out_wrong_max,in_wrong_max,in_place_na_rows,max_size_bytes,rows,reason,log_file
+alltoall_perf,1,PASS,0,OK,0,N/A,31,2147483648,31,"exit_code=0, Out of bounds 0 OK, 已校验 #wrong 全为 0",logs/alltoall_2g/single_test/alltoall_perf_1cards.log
+alltoall_perf,2,PASS,0,OK,0,N/A,31,2147483648,31,"exit_code=0, Out of bounds 0 OK, 已校验 #wrong 全为 0",logs/alltoall_2g/single_test/alltoall_perf_2cards.log
+alltoall_perf,4,PASS,0,OK,0,N/A,31,2147483648,31,"exit_code=0, Out of bounds 0 OK, 已校验 #wrong 全为 0",logs/alltoall_2g/single_test/alltoall_perf_4cards.log
+alltoall_perf,8,PASS,0,OK,0,N/A,31,2147483648,31,"exit_code=0, Out of bounds 0 OK, 已校验 #wrong 全为 0",logs/alltoall_2g/single_test/alltoall_perf_8cards.log

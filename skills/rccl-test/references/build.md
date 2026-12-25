@@ -31,7 +31,9 @@ make -C "$src" -j8 "ROCM_PATH=$ROCM_PATH" \
   "GPU_TARGETS=$gfx" MPI=0
 ```
 
-在 DTK 25.04 的 RCCL 2.18.3 头文件上，`40b1b179` 和 `66e513c` 实测会因缺少 `ncclFloat8e4m3`、`ncclFloat8e5m2` 编译失败。这一组合已验证仓库归档 `rccl-tests-5e838ad.zip` 可编译。该旧版的 Makefile 用编译器参数传递 gfx。以下以已经解包的源码目录为例。
+在 DTK 25.04 的 RCCL 2.18.3 头文件上，`40b1b179` 和 `66e513c` 实测会因缺少 `ncclFloat8e4m3`、`ncclFloat8e5m2` 编译失败。这一组合已验证仓库归档 `rccl-tests-5e838ad.zip` 可编译。BW150 实测使用 rccl-tests `66e513c` 与实测 gfx936（`GPU_TARGETS=gfx936`）的构建产物，可用 DTK 26.04-rc4 的 RCCL 2.22.3 直接编译；复用前先确认二进制含 gfx936 code object 且 `ldd -r` 无未解析符号。
+
+该旧版的 Makefile 用编译器参数传递 gfx。以下以已经解包的源码目录为例。
 
 ```bash
 make -C "$src" -j8 "ROCM_PATH=$ROCM_PATH" \

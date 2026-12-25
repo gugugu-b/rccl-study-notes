@@ -1,0 +1,9 @@
+sample,status,out_algbw_gbs,out_busbw_gbs,in_algbw_gbs,in_busbw_gbs,exit_code
+perfch8_1,PASS,35.87,31.38,33.90,29.66,0
+perfch8_2,PASS,35.60,31.15,34.28,30.00,0
+perfch8_4,PASS,35.71,31.25,34.41,30.11,0
+sch8,PASS,36.18,31.66,34.78,30.43,0
+perfhighch8_1,PASS,35.53,31.09,34.19,29.92,0
+perfhighch8_2,PASS,35.59,31.14,34.56,30.24,0
+perfhighch8_3,PASS,35.69,31.23,34.31,30.02,0
+ch8_afterrecreate,PASS,35.67,31.21,34.69,30.35,0

@@ -1,0 +1,2 @@
+算子类型,测试模式,卡数,数据包大小,In-Place_BusBW(GB/s),DTK版本
+alltoall_perf,单机,8,2G,26.13,DTK-26.04-rc4Wed_Mar_18_13:01:34_CST_2026

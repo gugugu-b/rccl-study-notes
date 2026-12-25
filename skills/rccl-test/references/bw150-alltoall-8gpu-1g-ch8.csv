@@ -1,0 +1,2 @@
+collective,benchmark,cards,message_bytes,channels,out_busbw_median_gbs,in_busbw_median_gbs,out_busbw_min_gbs,out_busbw_max_gbs,in_busbw_min_gbs,in_busbw_max_gbs,samples
+alltoall,alltoall_perf,8,1073741824,8,31.22,30.06,31.09,31.66,29.66,30.43,8

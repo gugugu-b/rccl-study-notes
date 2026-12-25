@@ -20,6 +20,12 @@
 
 核对 8 卡日志确实达到 1073741824 字节且校验通过，再按 `benchmark` 匹配 1 GiB 行的 in-place busbw。报告实测、基线和相对差异 `(实测 / 基线 - 1) × 100%`，附上实测的镜像、DTK/RCCL、数据类型和拓扑。只测基线点时，设置 `CARD_NUMS=8 MIN_SIZE=1G MAX_SIZE=1G`。
 
+## BW150 8 卡实测
+
+2026-12-25 的 BW150（8 卡，gfx936，DTK 26.04-rc4，RCCL 2.22.3，rccl-tests 66e513c）10 算子 × 1/2/4/8 卡 40/40 PASS。8 卡 1 GiB in-place busbw 的实测值见 [bw150-8gpu-1g.csv](bw150-8gpu-1g.csv)（首轮、主机默认系统状态，仅作 BW150 参考，不是 K100_AI 基线）。
+
+BW150 测量前要先做主机稳定化（governor=performance、numa_balancing=0、hy-smi perflevel=high），alltoall 1 GiB 固定 `NCCL_MIN_NCHANNELS=NCCL_MAX_NCHANNELS=8`；调优结果与注意点见 [BW150 实测要点](bw150.md)。固定 channel=8 的 alltoall 1 GiB 8 卡基线（8 次中位）见 [bw150-alltoall-8gpu-1g-ch8.csv](bw150-alltoall-8gpu-1g-ch8.csv)。
+
 ## 复用仓库批量套件
 
 使用技能随附的 [run-rccl-perf-suite.sh](../scripts/run-rccl-perf-suite.sh)。用 `MIN_SIZE` 和 `MAX_SIZE` 可覆盖包长。单机默认卡数为 `1 2 4 8`，通过 `CARD_NUMS` 可按本轮分配调整。省略 `OPERATIONS` 时，单机只选择表中这 10 个程序。部分程序缺失时，汇报实际覆盖范围。带构建后缀的程序可按实际文件名设置 `OPERATIONS`。

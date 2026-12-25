@@ -5,6 +5,7 @@
 ## 常用入口
 
 - [BW1100 8 卡实测与复现](doc/bw1100/README.md)汇集 DTK 安装、同机版本对比、各算子带宽和调优脚本。
+- [BW150 8 卡 RCCL 实测](doc/bw150/README.md)记录 10 算子 × 1/2/4/8 卡、alltoall 2 GiB 与 1 GiB 调优、前四卡 vs 后四卡对比。
 - BW1100 实测使用的 `rccl-tests` 提交为 `40b1b179`。 [下载离线源码包](doc/references/hygon/rccl-tests-40b1b179.tar.gz)
 - [RCCL 7 天学习计划](doc/learning/rccl/RCCL_7天学习计划.md) 与 [OpenMPI 7 天学习计划](doc/learning/openmpi/OpenMPI_7天学习计划.md) 串联集群通信基础、源码阅读与调优。
 - 厂商原件、实测原始数据和拓扑复现套件保存在仓库旁的 `rccl-private` 目录。
@@ -13,16 +14,16 @@
 
 ## RCCL 测试技能
 
-`rccl-test` 在正式 vLLM 或 SGLang 镜像中完成海光 DCU 环境检查、`rccl-tests` 构建、单卡和双卡冒烟，以及多卡扫包与正确性校验。该流程已在 K100_AI 上使用正式 SGLang 镜像实测。[使用 rccl-test](skills/rccl-test/SKILL.md) · [技能索引](skills/README.md)
+`rccl-test` 在正式 vLLM 或 SGLang 镜像中完成海光 DCU 环境检查、`rccl-tests` 构建、单卡和双卡冒烟，以及多卡扫包与正确性校验。该流程已在 K100_AI（SGLang 正式镜像）和 BW150（vLLM 正式镜像）上实测。[使用 rccl-test](skills/rccl-test/SKILL.md) · [技能索引](skills/README.md)
 
-单机逐项运行和 MPI 批量测试的参数与输出见[扫包与结果](skills/rccl-test/references/results.md)。技能随附用户提供的 [K100_AI 8 卡、1 GiB 基线](skills/rccl-test/references/k100ai-8gpu-1g.csv)。
+单机逐项运行和 MPI 批量测试的参数与输出见[扫包与结果](skills/rccl-test/references/results.md)。技能随附用户提供的 [K100_AI 8 卡、1 GiB 基线](skills/rccl-test/references/k100ai-8gpu-1g.csv)，以及 [BW150 实测记录](doc/bw150/README.md)。
 
 ### 在 Agent 工作流中使用
 
 你可以让 Agent 安装 `rccl-test` 技能、准备 `rccl-tests` 并完成测试。替换 `<目标机器>` 和 `<工作目录>` 后，把下面这句话复制发给 Agent。目标机器可以填 `本机` 或 Agent 可访问的 SSH 主机。
 
 ```text
-请从 https://github.com/gugugu-b/rccl-study-notes/tree/main/skills/rccl-test 安装并使用 rccl-test 技能，在 <目标机器> 的 <工作目录> 准备 rccl-tests 并完成单机 RCCL 测试，优先使用正式 vLLM 或 SGLang 镜像，单卡和双卡冒烟通过后在已分配的卡范围内遍历 1/2/4/8 卡，以 -b 2 -e 1G -f 2 运行技能指定的 10 个算子，把本轮中间产物、日志和校验报告集中到 runs/<本轮目录>/，工作目录根部只写 8 卡汇总 rccl_perf_summary.csv，最后返回各组合的校验结论和日志路径，并在 K100_AI 上对照 8 卡、1 GiB 的基线。
+请从 https://github.com/gugugu-b/rccl-study-notes/tree/main/skills/rccl-test 安装并使用 rccl-test 技能，在 <目标机器> 的 <工作目录> 准备 rccl-tests 并完成单机 RCCL 测试：优先使用正式 vLLM 或 SGLang 镜像，先确认卡型并做主机稳定化（CPU governor=performance、kernel.numa_balancing=0、hy-smi perflevel=high），单卡和双卡冒烟通过后在已分配的卡范围内遍历 1/2/4/8 卡，以 -b 2 -e 1G -f 2 -c 1 运行技能指定的 10 个算子。仅 K100_AI 对照 8 卡、1 GiB 基线，BW150 不做 K100_AI 基线对照；BW150 另做 alltoall 1 GiB 固定 channel 的调优复验（NCCL_MIN_NCHANNELS=NCCL_MAX_NCHANNELS=8），并可选对比前四卡与后四卡。把本轮中间产物、日志和校验报告集中到 runs/<本轮目录>/，工作目录根部只写 8 卡汇总 rccl_perf_summary.csv，最后返回各组合的校验结论和日志路径。
 ```
 
 1. 在工作目录的 `runs/` 下创建本轮目录，并在其中记录环境和原始日志。在宿主用 `hy-smi` 核对可用卡和拓扑，在镜像内用 `rocminfo` 确认实测 gfx，并记录 DTK 与实际加载的 RCCL。

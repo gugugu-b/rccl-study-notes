@@ -1,0 +1,11 @@
+operator,front4_out_busbw_median,back4_out_busbw_median,out_diff_pct,front4_in_busbw_median,back4_in_busbw_median,in_diff_pct
+all_gather,87.69,87.49,+0.23,83.69,83.10,+0.71
+all_reduce,89.86,89.65,+0.23,89.91,90.17,-0.29
+alltoall,86.32,86.32,+0.00,86.25,86.21,+0.05
+alltoallv,65.10,65.16,-0.09,65.03,65.04,-0.02
+broadcast,92.49,93.03,-0.58,91.85,92.45,-0.65
+gather,127.11,127.11,+0.00,127.22,127.32,-0.08
+reduce,89.16,89.76,-0.67,89.05,89.69,-0.71
+reduce_scatter,81.28,81.31,-0.04,81.37,81.00,+0.46
+scatter,106.76,106.69,+0.07,105.08,105.03,+0.05
+sendrecv,36.93,36.95,-0.05,36.95,36.95,+0.00

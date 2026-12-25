@@ -1,4 +1,4 @@
 interface:
   display_name: "海光 DCU RCCL 测试"
   short_description: "验证海光 DCU RCCL 集合通信的正确性、延迟和带宽"
-  default_prompt: "用 $rccl-test 检查这台 K100_AI 的 RCCL 环境，先做单卡和双卡冒烟，再验证可用卡的集合通信。"
+  default_prompt: "用 $rccl-test 检查这台海光 DCU 的 RCCL 环境：先确认卡型并做主机稳定化，再做单卡和双卡冒烟并验证可用卡的集合通信。K100_AI 对照 1 GiB 基线；BW150 不做 K100_AI 基线对照，另做 alltoall 1 GiB 固定 channel 调优并可选对比前四卡与后四卡。"

@@ -33,3 +33,7 @@ docker run --rm -it --pull=never "${device_args[@]}" --shm-size=2g \
 K100_AI 实测使用 SGLang 正式标签 `0.5.12-ubuntu22.04-dtk2604-py3.10`，镜像内为 DTK 26.04-rc4、RCCL 2.22.3（`19c80f7`）。可使用离线源码 `40b1b179`，以 `GPU_TARGETS=gfx928` 构建。
 
 在该镜像中单独运行 `all_reduce_bias_perf` 时，RCCL 会报告缺少 `ncclAllReduceWithBias`。
+
+BW150 实测使用 vLLM 正式标签 `0.21.0-ubuntu22.04-dtk2604-py3.10`（image id `sha256:7d3c6504d1d7e07268a3e46a94b17346e63fa79ccae4c5fd4f01648957cc9efe`），镜像内 DTK 26.04-rc4、RCCL 2.22.3，rccl-tests 源码 `66e513c`，实测 gfx936。该环境 10 算子 × 1/2/4/8 卡 40/40 PASS。详见 [BW150 实测要点](bw150.md)。
+
+容器 `/dev/shm` 默认 2g 会在多轮测试后被 NCCL SHM 段占满；每轮前清 `/dev/shm/nccl-*`，需要大 `NCCL_BUFFSIZE` 试验时扩到 16G。
